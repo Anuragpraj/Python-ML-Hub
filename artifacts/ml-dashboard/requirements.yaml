@@ -1,0 +1,18 @@
+packages:
+  "recharts": "Data visualization for ML metrics, distributions, and feature importance"
+  "framer-motion": "Page transitions, list staggers, and micro-interactions"
+  "date-fns": "Formatting created timestamps"
+  "@hookform/resolvers": "Zod validation integration for forms"
+  "react-hook-form": "Form state management"
+  "zod": "Schema validation for dynamic forms"
+  "lucide-react": "Already in base, but ensuring availability for beautiful icons"
+
+images:
+  - path: "artifacts/ml-dashboard/public/images/hero-abstract.png"
+    description: "Deep dark professional 3D abstract data visualization network mesh with glowing cyan and purple neon nodes on a pitch black background"
+    aspect_ratio: "16:9"
+
+notes:
+  - The API uses generated React Query hooks from @workspace/api-client-react.
+  - The backend handles Python scikit-learn training and prediction asynchronously but for this UI we'll treat the endpoints as returning when ready or use status polling if needed (assuming synchronous for now).
+  - Use full dark mode as default for the professional ML tool vibe.

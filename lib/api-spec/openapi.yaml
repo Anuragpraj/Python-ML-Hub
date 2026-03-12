@@ -1,15 +1,23 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ML Prediction Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: datasets
+    description: Dataset management
+  - name: models
+    description: ML model training and management
+  - name: predictions
+    description: Make predictions using trained models
+  - name: analysis
+    description: Data analysis and statistics
+
 paths:
   /healthz:
     get:
@@ -24,6 +32,197 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /datasets:
+    get:
+      operationId: listDatasets
+      tags: [datasets]
+      summary: List all datasets
+      responses:
+        "200":
+          description: List of datasets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Dataset"
+
+  /datasets/{id}:
+    get:
+      operationId: getDataset
+      tags: [datasets]
+      summary: Get a dataset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dataset details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetDetail"
+        "404":
+          description: Not found
+
+  /datasets/{id}/stats:
+    get:
+      operationId: getDatasetStats
+      tags: [analysis]
+      summary: Get statistical summary for a dataset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dataset statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetStats"
+
+  /datasets/{id}/correlations:
+    get:
+      operationId: getDatasetCorrelations
+      tags: [analysis]
+      summary: Get feature correlation matrix for a dataset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Correlation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrelationMatrix"
+
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List all trained models
+      responses:
+        "200":
+          description: List of models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Model"
+
+    post:
+      operationId: trainModel
+      tags: [models]
+      summary: Train a new ML model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrainModelRequest"
+      responses:
+        "201":
+          description: Model trained successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+        "400":
+          description: Bad request
+
+  /models/{id}:
+    get:
+      operationId: getModel
+      tags: [models]
+      summary: Get a trained model by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Model details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelDetail"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteModel
+      tags: [models]
+      summary: Delete a trained model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /models/{id}/predict:
+    post:
+      operationId: predict
+      tags: [predictions]
+      summary: Make a prediction using a trained model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictRequest"
+      responses:
+        "200":
+          description: Prediction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredictResponse"
+        "400":
+          description: Bad request
+        "404":
+          description: Model not found
+
+  /predictions/history:
+    get:
+      operationId: getPredictionHistory
+      tags: [predictions]
+      summary: Get prediction history
+      responses:
+        "200":
+          description: Prediction history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PredictionRecord"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +233,355 @@ components:
       required:
         - status
 
+    Dataset:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        rowCount:
+          type: integer
+        featureCount:
+          type: integer
+        targetColumn:
+          type: string
+        taskType:
+          type: string
+          enum: [regression, classification]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - description
+        - rowCount
+        - featureCount
+        - targetColumn
+        - taskType
+        - createdAt
+
+    DatasetDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        rowCount:
+          type: integer
+        featureCount:
+          type: integer
+        targetColumn:
+          type: string
+        taskType:
+          type: string
+          enum: [regression, classification]
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeatureInfo"
+        sampleData:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - description
+        - rowCount
+        - featureCount
+        - targetColumn
+        - taskType
+        - features
+        - sampleData
+        - createdAt
+
+    FeatureInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [numeric, categorical]
+        min:
+          type: ["number", "null"]
+        max:
+          type: ["number", "null"]
+        mean:
+          type: ["number", "null"]
+        uniqueValues:
+          type: ["integer", "null"]
+      required:
+        - name
+        - type
+
+    DatasetStats:
+      type: object
+      properties:
+        datasetId:
+          type: integer
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeatureStat"
+        targetDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/DistributionBucket"
+      required:
+        - datasetId
+        - features
+        - targetDistribution
+
+    FeatureStat:
+      type: object
+      properties:
+        name:
+          type: string
+        mean:
+          type: ["number", "null"]
+        std:
+          type: ["number", "null"]
+        min:
+          type: ["number", "null"]
+        max:
+          type: ["number", "null"]
+        median:
+          type: ["number", "null"]
+        nullCount:
+          type: integer
+        distribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/DistributionBucket"
+      required:
+        - name
+        - nullCount
+        - distribution
+
+    DistributionBucket:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: integer
+        value:
+          type: ["number", "null"]
+      required:
+        - label
+        - count
+
+    CorrelationMatrix:
+      type: object
+      properties:
+        datasetId:
+          type: integer
+        features:
+          type: array
+          items:
+            type: string
+        matrix:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+      required:
+        - datasetId
+        - features
+        - matrix
+
+    Model:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        algorithmType:
+          type: string
+        datasetId:
+          type: integer
+        datasetName:
+          type: string
+        targetColumn:
+          type: string
+        taskType:
+          type: string
+          enum: [regression, classification]
+        accuracy:
+          type: ["number", "null"]
+        rmse:
+          type: ["number", "null"]
+        r2Score:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [training, ready, failed]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - algorithmType
+        - datasetId
+        - datasetName
+        - targetColumn
+        - taskType
+        - status
+        - createdAt
+
+    ModelDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        algorithmType:
+          type: string
+        datasetId:
+          type: integer
+        datasetName:
+          type: string
+        targetColumn:
+          type: string
+        taskType:
+          type: string
+          enum: [regression, classification]
+        accuracy:
+          type: ["number", "null"]
+        rmse:
+          type: ["number", "null"]
+        r2Score:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [training, ready, failed]
+        featureImportances:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeatureImportance"
+        inputFeatures:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeatureInfo"
+        confusionMatrix:
+          type: ["object", "null"]
+          additionalProperties: true
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - algorithmType
+        - datasetId
+        - datasetName
+        - targetColumn
+        - taskType
+        - status
+        - featureImportances
+        - inputFeatures
+        - createdAt
+
+    FeatureImportance:
+      type: object
+      properties:
+        feature:
+          type: string
+        importance:
+          type: number
+      required:
+        - feature
+        - importance
+
+    TrainModelRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        datasetId:
+          type: integer
+        algorithmType:
+          type: string
+          enum: [linear_regression, random_forest, gradient_boosting, logistic_regression, svm, knn]
+        targetColumn:
+          type: string
+        featureColumns:
+          type: array
+          items:
+            type: string
+        hyperparameters:
+          type: object
+          additionalProperties: true
+      required:
+        - name
+        - datasetId
+        - algorithmType
+        - targetColumn
+        - featureColumns
+
+    PredictRequest:
+      type: object
+      properties:
+        features:
+          type: object
+          additionalProperties: true
+      required:
+        - features
+
+    PredictResponse:
+      type: object
+      properties:
+        modelId:
+          type: integer
+        prediction:
+          type: number
+        predictionLabel:
+          type: ["string", "null"]
+        confidence:
+          type: ["number", "null"]
+        probabilities:
+          type: ["object", "null"]
+          additionalProperties: true
+      required:
+        - modelId
+        - prediction
+
+    PredictionRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        modelId:
+          type: integer
+        modelName:
+          type: string
+        features:
+          type: object
+          additionalProperties: true
+        prediction:
+          type: number
+        predictionLabel:
+          type: ["string", "null"]
+        confidence:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - modelId
+        - modelName
+        - features
+        - prediction
+        - createdAt
